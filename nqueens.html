@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N-Queens Puzzle Solver</title>
+    <style>
+        /* page styling */
+        body {
+            font-family: 'Aptos', Tahoma, Geneva, Verdana, sans-serif;
+            background: skyblue;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        /* main container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            background: white;
+        }
+        /* input box */
+        input {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid lightgrey;
+            text-align: center;
+            font-size: 16px;
+            border-radius: 4px;
+        }
+        /* button */
+        button {
+            padding: 9px 15px;
+            font-size: 16px;
+            cursor: pointer;
+            background: green;
+            color: white;
+            border-radius: 4px;
+            border: none;
+            transition: 0.5s;
+        }
+        button:hover {
+            background: greenyellow;
+        }
+        /* result column */
+        #results {
+            margin-top: 20px;
+            justify-content: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        /* solution section */
+        .solution-box {
+            border: 1px solid lightgrey;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        /* game board */
+        .board {
+            display: grid;
+            padding: 2px;
+            border-radius: 4px;
+            background: #333;
+            gap: 2px;
+        }
+        /* cell design */
+        .cell {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            font-weight: bold;
+            background: #fff;
+            align-items: center;
+            font-size: 18px;
+            justify-content: center;
+        }
+        /* chess board colors */
+        .cell.dark  { background-color: #769656; }
+        .cell.light { background-color: #eee; }
+        /* queen style */
+        .cell.queen {
+            color: #d9534f;
+        }
+        /* error note */
+        .error {
+            margin-top: 10px;
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>N-Queens Puzzle Solver</h2>
+        <p>Enter a number N (1–9) to find all distinct configurations where no two queens attack each other.</p>
+        <div>
+            <label for="n-input">N:</label>
+            <input type="number" id="n-input" min="1" max="9" value="4">
+            <button onclick="runSolver()">Solve</button>
+        </div>
+        <div id="error" class="error"></div>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function solveNQueens(n) {
+            const results = [];
+            const board = Array(n).fill(null).map(() => Array(n).fill('#'));
+
+            function isSafe(row, col) {
+                for (let i = 0; i < row; i++) {
+                    if (board[i][col] === 'Q') return false;
+                }
+                for (let i = row - 1, j = col - 1; i >= 0 && j >= 0; i--, j--) {
+                    if (board[i][j] === 'Q') return false;
+                }
+                for (let i = row - 1, j = col + 1; i >= 0 && j < n; i--, j++) {
+                    if (board[i][j] === 'Q') return false;
+                }
+                return true;
+            }
+
+            function backtrack(row) {
+                if (row === n) {
+                    results.push(board.map(r => r.join('')));
+                    return;
+                }
+                for (let col = 0; col < n; col++) {
+                    if (isSafe(row, col)) {
+                        board[row][col] = 'Q';
+                        backtrack(row + 1);
+                        board[row][col] = '#';
+                    }
+                }
+            }
+
+            backtrack(0);
+            return results;
+        }
+
+        function runSolver() {
+            const input = document.getElementById('n-input').value;
+            const n = parseInt(input, 10);
+            const errorDiv = document.getElementById('error');
+            const resultsDiv = document.getElementById('results');
+
+            errorDiv.innerHTML = '';
+            resultsDiv.innerHTML = '';
+
+            if (isNaN(n) || n < 1) {
+                errorDiv.innerHTML = 'Please enter a valid positive integer.';
+                return;
+            }
+            if (n > 9) {
+                errorDiv.innerHTML = 'Please enter a value between 1 and 9 (constraint: 1 &lt;= n &lt;= 9).';
+                return;
+            }
+
+            const solutions = solveNQueens(n);
+
+            if (solutions.length === 0) {
+                resultsDiv.innerHTML = '<p>No solutions exist for this N.</p>';
+                return;
+            }
+
+            const headerInfo = document.createElement('p');
+            headerInfo.innerHTML = `Found <strong>${solutions.length}</strong> distinct solution(s) for N = ${n}.`;
+            resultsDiv.appendChild(headerInfo);
+
+            solutions.forEach((sol, index) => {
+                const solBox = document.createElement('div');
+                solBox.className = 'solution-box';
+
+                const title = document.createElement('p');
+                title.innerHTML = `Solution ${index + 1}`;
+                solBox.appendChild(title);
+
+                const boardDiv = document.createElement('div');
+                boardDiv.className = 'board';
+                boardDiv.style.gridTemplateColumns = `repeat(${n}, 30px)`;
+
+                for (let r = 0; r < n; r++) {
+                    for (let c = 0; c < n; c++) {
+                        const cell = document.createElement('div');
+                        const isDark = (r + c) % 2 === 1;
+                        cell.className = `cell ${isDark ? 'dark' : 'light'}`;
+
+                        if (sol[r][c] === 'Q') {
+                            cell.classList.add('queen');
+                            cell.innerHTML = '&#9819;';
+                        }
+                        boardDiv.appendChild(cell);
+                    }
+                }
+
+                solBox.appendChild(boardDiv);
+                resultsDiv.appendChild(solBox);
+            });
+        }
+    </script>
+</body>
+</html>
